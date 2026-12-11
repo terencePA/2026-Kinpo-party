@@ -362,7 +362,7 @@
 </head>
 <body>
 
-  <!-- Top Bar (Clean: only Excel selector & status) -->
+  <!-- Top Bar -->
   <div class="top-bar">
     <div class="control-group">
       <label class="btn-upload" id="excelUploadLabel" for="excelFile">Select Employee Excel</label>
@@ -383,29 +383,14 @@
         <!-- Realistic Five-Finger Hand Holding & Pulling Ball SVG -->
         <div class="hand-grab-layer" id="handLayer">
           <svg width="180" height="340" viewBox="0 0 180 340" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <!-- Forearm & Festive Cuff -->
             <rect x="64" y="0" width="52" height="155" rx="14" fill="#991B1B" stroke="#FBBF24" stroke-width="3.5"/>
             <rect x="59" y="140" width="62" height="20" rx="5" fill="#F59E0B" stroke="#FEF08A" stroke-width="2"/>
-
-            <!-- Palm -->
             <path d="M58 160 C56 190 52 215 56 238 C60 256 120 256 124 238 C128 215 124 190 122 160 Z" fill="#FCD34D" stroke="#B45309" stroke-width="3"/>
-
-            <!-- Thumb (Left side curling inward to hold ball) -->
             <path d="M58 188 C34 192 24 214 34 234 C42 248 62 244 68 232" fill="#FCD34D" stroke="#B45309" stroke-width="3" stroke-linecap="round"/>
-
-            <!-- Index Finger -->
             <path d="M64 242 C58 264 60 286 70 292 C78 296 82 276 80 246" fill="#FCD34D" stroke="#B45309" stroke-width="3" stroke-linecap="round"/>
-
-            <!-- Middle Finger -->
             <path d="M80 245 C78 272 82 296 92 300 C100 302 102 278 98 246" fill="#FCD34D" stroke="#B45309" stroke-width="3" stroke-linecap="round"/>
-
-            <!-- Ring Finger -->
             <path d="M98 244 C100 268 104 288 113 290 C121 291 122 270 115 242" fill="#FCD34D" stroke="#B45309" stroke-width="3" stroke-linecap="round"/>
-
-            <!-- Pinky Finger -->
             <path d="M114 238 C118 256 124 272 132 272 C139 272 138 254 126 232" fill="#FCD34D" stroke="#B45309" stroke-width="3" stroke-linecap="round"/>
-
-            <!-- Palm Creases -->
             <path d="M70 198 Q90 212 110 198" stroke="#B45309" stroke-width="2.2" stroke-linecap="round"/>
             <path d="M74 214 Q90 226 106 214" stroke="#B45309" stroke-width="2.2" stroke-linecap="round"/>
           </svg>
@@ -440,7 +425,7 @@
         </div>
       </div>
 
-      <div class="status-msg" id="statusMsg">Please select an employee Excel file at the top.</div>
+      <div class="status-msg" id="statusMsg">Loading Time Log.xls 1211.xls...</div>
 
       <div class="table-container">
         <table>
@@ -461,6 +446,7 @@
 
   <script>
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz4g0zbQ-h97INuCN5vvGkUQTvfTT5JdPUgdxXMCAfv9zjnbRWfnP-N1OQpDBpgiw-EIw/exec";
+    const AUTO_EXCEL_FILENAME = "Time Log.xls 1211.xls";
     const EXCLUDED_MANAGER_IDS = new Set(["B960115"]);
     const STORAGE_KEY_DRAWN = "raffle_2027_drawn_emp_nos";
 
@@ -487,7 +473,7 @@
       document.getElementById("winnerTableBody").innerHTML = "";
       document.getElementById("winnerTotalCount").textContent = "0";
       document.getElementById("winnerPopup").classList.remove("show");
-      alert("Drawn history reset. Please re-select the employee Excel file to reload the pool.");
+      autoLoadExcelFromRepo();
     }
 
     // Stirring Balls Canvas Animation
@@ -570,23 +556,41 @@
       }, 650);
     }
 
-    // Excel File Selection & Filtering
+    function parseWorkbookArrayBuffer(arrayBuffer) {
+      const data = new Uint8Array(arrayBuffer);
+      const workbook = XLSX.read(data, { type: "array" });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: "" });
+      processExcelRows(rows);
+    }
+
+    // Auto-load Excel from the same GitHub repository folder
+    async function autoLoadExcelFromRepo() {
+      try {
+        const res = await fetch(`./${encodeURIComponent(AUTO_EXCEL_FILENAME)}?t=${Date.now()}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const arrayBuffer = await res.arrayBuffer();
+        const uploadLabel = document.getElementById("excelUploadLabel");
+        uploadLabel.textContent = "";
+        uploadLabel.classList.add("hidden-label");
+        parseWorkbookArrayBuffer(arrayBuffer);
+      } catch (err) {
+        document.getElementById("statusMsg").textContent = "Auto-load failed. Please select Excel manually.";
+      }
+    }
+
+    // Fallback manual Excel file selection
     document.getElementById("excelFile").addEventListener("change", function(e) {
       const file = e.target.files[0];
       if (!file) return;
 
-      // Hide "Select Employee Excel" text once file is selected
       const uploadLabel = document.getElementById("excelUploadLabel");
       uploadLabel.textContent = "";
       uploadLabel.classList.add("hidden-label");
 
       const reader = new FileReader();
       reader.onload = function(evt) {
-        const data = new Uint8Array(evt.target.result);
-        const workbook = XLSX.read(data, { type: "array" });
-        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: "" });
-        processExcelRows(rows);
+        parseWorkbookArrayBuffer(evt.target.result);
       };
       reader.readAsArrayBuffer(file);
     });
@@ -814,6 +818,9 @@
       XLSX.utils.book_append_sheet(wb, ws, "工作表1");
       XLSX.writeFile(wb, "2027_Raffle_Winners.xlsx");
     }
+
+    // Trigger automatic load on page open
+    window.addEventListener("DOMContentLoaded", autoLoadExcelFromRepo);
   </script>
 </body>
 </html>
