@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027 Lucky Raffle Draw</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary-red: #b91c1c;
+      --dark-red: #7f1d1d;
+      --gold: #f59e0b;
+      --light-gold: #fef3c7;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #450a0a 0%, #7f1d1d 50%, #991b1b 100%);
+      color: #fff;
+      min-height: 100vh;
+    }
+    /* Top Bar */
+    .top-bar {
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(8px);
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--gold);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    label.btn-upload {
+      background: linear-gradient(180deg, #fbbf24, #d97706);
+      color: #1f2937;
+      font-weight: bold;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      transition: transform 0.15s;
+    }
+    label.btn-upload:hover { transform: scale(1.03); }
+    label.btn-upload.hidden-label {
+      display: none;
+    }
+    input[type="file"] { display: none; }
+
+    /* Main Stage */
+    .main-container {
+      max-width: 1280px;
+      margin: 24px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 24px;
+    }
+    @media (max-width: 960px) {
+      .main-container { grid-template-columns: 1fr; }
+    }
+
+    /* Raffle Box Stage */
+    .raffle-stage {
+      position: relative;
+      background: #fff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+      border: 4px solid #fbbf24;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .box-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: radial-gradient(circle, #fffbeb 0%, #dc2626 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .box-wrapper img.bg-box {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.1s;
+      z-index: 1;
+    }
+
+    /* Stirring Balls Canvas */
+    #ballsCanvas {
+      position: absolute;
+      left: 24.5%;
+      top: 40%;
+      width: 37%;
+      height: 39%;
+      z-index: 2;
+      pointer-events: none;
+      border-radius: 6px;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    #ballsCanvas.active {
+      opacity: 1;
+    }
+
+    /* Hand Grab Animation Layer */
+    .hand-grab-layer {
+      position: absolute;
+      top: -310px;
+      left: 46%;
+      transform: translateX(-50%);
+      width: 180px;
+      height: 360px;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .hand-grab-layer.reach-in {
+      animation: reachAndStir 0.9s ease-in-out forwards;
+    }
+    .hand-grab-layer.pull-out {
+      animation: pullBallUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes reachAndStir {
+      0%   { top: -310px; transform: translateX(-50%) rotate(0deg); }
+      45%  { top: 15px;   transform: translateX(-52%) rotate(-4deg); }
+      65%  { top: 28px;   transform: translateX(-44%) rotate(5deg); }
+      85%  { top: 22px;   transform: translateX(-54%) rotate(-3deg); }
+      100% { top: 25px;   transform: translateX(-50%) rotate(0deg); }
+    }
+    @keyframes pullBallUp {
+      0%   { top: 25px;   transform: translateX(-50%) scale(1); }
+      65%  { top: -70px;  transform: translateX(-50%) scale(1.08); }
+      100% { top: -310px; transform: translateX(-50%) scale(1); }
+    }
+
+    .grabbed-ball {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) scale(0);
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fef08a, #f59e0b 55%, #b45309 100%);
+      box-shadow: 0 0 24px rgba(253, 224, 71, 0.95), inset -4px -4px 10px rgba(0,0,0,0.35);
+      border: 2px solid #fffbeb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      color: #7f1d1d;
+      font-size: 13px;
+      z-index: 9;
+      transition: transform 0.2s ease;
+    }
+    .grabbed-ball.visible {
+      transform: translateX(-50%) scale(1);
+    }
+
+    @keyframes boxShake {
+      0%   { transform: translate(0, 0) rotate(0deg); }
+      25%  { transform: translate(-4px, -3px) rotate(-1deg); }
+      50%  { transform: translate(4px, 3px) rotate(1deg); }
+      75%  { transform: translate(-3px, 2px) rotate(-0.8deg); }
+      100% { transform: translate(0, 0) rotate(0deg); }
+    }
+    .shaking {
+      animation: boxShake 0.25s infinite;
+    }
+
+    /* Winner Popup Card */
+    .winner-popup {
+      position: absolute;
+      top: 52%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      background: linear-gradient(135deg, #fffbeb 0%, #fef08a 100%);
+      color: #7f1d1d;
+      border: 4px solid #d97706;
+      border-radius: 20px;
+      padding: 20px 32px;
+      text-align: center;
+      box-shadow: 0 18px 45px rgba(0,0,0,0.85);
+      z-index: 25;
+      min-width: 290px;
+      transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      pointer-events: none;
+    }
+    .winner-popup.show {
+      transform: translate(-50%, -50%) scale(1);
+    }
+    .winner-popup .prize-tag {
+      background: #b91c1c;
+      color: #fef08a;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: bold;
+      display: inline-block;
+      margin-bottom: 8px;
+    }
+    .winner-popup .emp-dept { font-size: 16px; font-weight: bold; color: #991b1b; }
+    .winner-popup .emp-no { font-size: 22px; font-weight: 900; color: #1f2937; margin: 4px 0; }
+    .winner-popup .emp-name { font-size: 32px; font-weight: 900; color: #b91c1c; }
+
+    /* Draw Action Buttons */
+    .action-panel {
+      width: 100%;
+      background: #1f2937;
+      padding: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      align-items: center;
+      border-top: 3px solid #fbbf24;
+    }
+    .btn-draw {
+      padding: 14px 26px;
+      font-size: 18px;
+      font-weight: 900;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .btn-draw:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+    .btn-single {
+      background: linear-gradient(180deg, #fde047, #eab308);
+      color: #450a0a;
+    }
+    .btn-single:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.05); }
+    .btn-batch {
+      background: linear-gradient(180deg, #ef4444, #b91c1c);
+      color: #fff;
+      border: 2px solid #fde047;
+    }
+    .btn-batch:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.1); }
+    .btn-stop {
+      background: #4b5563;
+      color: #fff;
+      padding: 14px 18px;
+      font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      display: none;
+    }
+
+    /* Right Panel: Winners List */
+    .results-panel {
+      background: rgba(17, 24, 39, 0.9);
+      border-radius: 16px;
+      border: 2px solid #fbbf24;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      max-height: 780px;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #374151;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .panel-header h2 { margin: 0; color: #fbbf24; font-size: 20px; }
+    .btn-gsheet {
+      background: #10b981;
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn-gsheet:hover { background: #059669; }
+    .btn-csv {
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn-reset {
+      background: #6b7280;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn-reset:hover { background: #dc2626; }
+    .table-container {
+      flex: 1;
+      overflow-y: auto;
+      border: 1px solid #374151;
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 15px;
+    }
+    th {
+      background: #374151;
+      color: #fde68a;
+      padding: 10px 12px;
+      position: sticky;
+      top: 0;
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #374151;
+    }
+    tr.new-row {
+      animation: highlightRow 1.5s ease-out;
+    }
+    @keyframes highlightRow {
+      0% { background-color: rgba(251, 191, 36, 0.5); }
+      100% { background-color: transparent; }
+    }
+    .status-msg {
+      color: #34d399;
+      font-size: 13px;
+      margin-bottom: 8px;
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar (Clean: only Excel selector & status) -->
+  <div class="top-bar">
+    <div class="control-group">
+      <label class="btn-upload" id="excelUploadLabel" for="excelFile">Select Employee Excel</label>
+      <input type="file" id="excelFile" accept=".xls,.xlsx,.csv" />
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-container">
+    <!-- Left: Raffle Box Animation -->
+    <div class="raffle-stage">
+      <div class="box-wrapper" id="boxStage">
+        <img id="raffleBoxImg" class="bg-box" src="raffle_box.png" alt="Lucky Raffle Box" onerror="this.src='https://placehold.co/600x600/b91c1c/fde047?text=Save+raffle_box.png'" />
+
+        <!-- Stirring Balls Canvas -->
+        <canvas id="ballsCanvas" width="240" height="250"></canvas>
+
+        <!-- Realistic Five-Finger Hand Holding & Pulling Ball SVG -->
+        <div class="hand-grab-layer" id="handLayer">
+          <svg width="180" height="340" viewBox="0 0 180 340" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Forearm & Festive Cuff -->
+            <rect x="64" y="0" width="52" height="155" rx="14" fill="#991B1B" stroke="#FBBF24" stroke-width="3.5"/>
+            <rect x="59" y="140" width="62" height="20" rx="5" fill="#F59E0B" stroke="#FEF08A" stroke-width="2"/>
+
+            <!-- Palm -->
+            <path d="M58 160 C56 190 52 215 56 238 C60 256 120 256 124 238 C128 215 124 190 122 160 Z" fill="#FCD34D" stroke="#B45309" stroke-width="3"/>
+
+            <!-- Thumb (Left side curling inward to hold ball) -->
+            <path d="M58 188 C34 192 24 214 34 234 C42 248 62 244 68 232" fill="#FCD34D" stroke="#B45309" stroke-width="3" stroke-linecap="round"/>
+
+            <!-- Index Finger -->
+            <path d="M64 242 C58 264 60 286 70 292 C78 296 82 276 80 246" fill="#FCD34D" stroke="#B45309" stroke-width="3" stroke-linecap="round"/>
+
+            <!-- Middle Finger -->
+            <path d="M80 245 C78 272 82 296 92 300 C100 302 102 278 98 246" fill="#FCD34D" stroke="#B45309" stroke-width="3" stroke-linecap="round"/>
+
+            <!-- Ring Finger -->
+            <path d="M98 244 C100 268 104 288 113 290 C121 291 122 270 115 242" fill="#FCD34D" stroke="#B45309" stroke-width="3" stroke-linecap="round"/>
+
+            <!-- Pinky Finger -->
+            <path d="M114 238 C118 256 124 272 132 272 C139 272 138 254 126 232" fill="#FCD34D" stroke="#B45309" stroke-width="3" stroke-linecap="round"/>
+
+            <!-- Palm Creases -->
+            <path d="M70 198 Q90 212 110 198" stroke="#B45309" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M74 214 Q90 226 106 214" stroke="#B45309" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          <div class="grabbed-ball" id="grabbedBall">WIN</div>
+        </div>
+
+        <!-- Winner Popup Card -->
+        <div class="winner-popup" id="winnerPopup">
+          <div class="prize-tag" id="popPrize">Lucky Prize</div>
+          <div class="emp-dept" id="popDept">Dept: --</div>
+          <div class="emp-no" id="popEmpNo">Emp No: --</div>
+          <div class="emp-name" id="popName">Name</div>
+        </div>
+      </div>
+
+      <!-- Draw Action Buttons -->
+      <div class="action-panel">
+        <button class="btn-draw btn-single" id="btnDraw1" onclick="startSingleDraw()" disabled>Draw 1</button>
+        <button class="btn-draw btn-batch" id="btnDraw30" onclick="startBatchDraw(30)" disabled>Draw 30 (2s each)</button>
+        <button class="btn-stop" id="btnStop" onclick="stopBatchDraw()">Stop</button>
+      </div>
+    </div>
+
+    <!-- Right: Winners List -->
+    <div class="results-panel">
+      <div class="panel-header">
+        <h2>Winners (<span id="winnerTotalCount">0</span>)</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-reset" onclick="resetDrawnHistory()">Reset Drawn</button>
+          <button class="btn-csv" onclick="exportToExcel()">Export Excel</button>
+          <button class="btn-gsheet" onclick="syncToGoogleSheets()">Save to Google Sheet</button>
+        </div>
+      </div>
+
+      <div class="status-msg" id="statusMsg">Please select an employee Excel file at the top.</div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:50px;">#</th>
+              <th>Dept Code</th>
+              <th>Emp No</th>
+              <th>Emp Name</th>
+              <th>ITEM</th>
+            </tr>
+          </thead>
+          <tbody id="winnerTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz4g0zbQ-h97INuCN5vvGkUQTvfTT5JdPUgdxXMCAfv9zjnbRWfnP-N1OQpDBpgiw-EIw/exec";
+    const EXCLUDED_MANAGER_IDS = new Set(["B960115"]);
+    const STORAGE_KEY_DRAWN = "raffle_2027_drawn_emp_nos";
+
+    let eligiblePool = [];
+    let winnersList = [];
+    let syncedCount = 0;
+    let batchTimer = null;
+    let isDrawing = false;
+    let isBatchRunning = false;
+
+    let drawnEmpNos = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY_DRAWN) || "[]"));
+
+    function saveDrawnHistory() {
+      localStorage.setItem(STORAGE_KEY_DRAWN, JSON.stringify(Array.from(drawnEmpNos)));
+    }
+    saveDrawnHistory();
+
+    function resetDrawnHistory() {
+      if (!confirm("Reset all drawn records so previously won employees can draw again?")) return;
+      drawnEmpNos.clear();
+      saveDrawnHistory();
+      winnersList = [];
+      syncedCount = 0;
+      document.getElementById("winnerTableBody").innerHTML = "";
+      document.getElementById("winnerTotalCount").textContent = "0";
+      document.getElementById("winnerPopup").classList.remove("show");
+      alert("Drawn history reset. Please re-select the employee Excel file to reload the pool.");
+    }
+
+    // Stirring Balls Canvas Animation
+    const canvas = document.getElementById("ballsCanvas");
+    const ctx = canvas.getContext("2d");
+    let balls = [];
+    let ballAnimFrame = null;
+    let isStirringBalls = false;
+
+    function initBalls() {
+      balls = [];
+      const colors = [
+        { main: "#ef4444", light: "#fca5a5", dark: "#991b1b" },
+        { main: "#eab308", light: "#fef08a", dark: "#a16207" }
+      ];
+      for (let i = 0; i < 36; i++) {
+        const c = colors[i % 2];
+        balls.push({
+          x: 25 + Math.random() * (canvas.width - 50),
+          y: 90 + Math.random() * (canvas.height - 110),
+          vx: (Math.random() - 0.5) * 4,
+          vy: (Math.random() - 0.5) * 4,
+          r: 16,
+          color: c
+        });
+      }
+    }
+    initBalls();
+
+    function animateBallsLoop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let b of balls) {
+        if (isStirringBalls) {
+          b.vy += (Math.random() - 0.58) * 5.2;
+          b.vx += (Math.random() - 0.5) * 5.5;
+        } else {
+          b.vy += 0.6;
+          b.vx *= 0.92;
+        }
+        b.vx = Math.max(-14, Math.min(14, b.vx));
+        b.vy = Math.max(-15, Math.min(15, b.vy));
+        b.x += b.vx;
+        b.y += b.vy;
+
+        if (b.x - b.r < 4) { b.x = 4 + b.r; b.vx *= -0.8; }
+        if (b.x + b.r > canvas.width - 4) { b.x = canvas.width - 4 - b.r; b.vx *= -0.8; }
+        if (b.y - b.r < 12) { b.y = 12 + b.r; b.vy *= -0.7; }
+        if (b.y + b.r > canvas.height - 4) { b.y = canvas.height - 4 - b.r; b.vy *= -0.65; }
+
+        const grad = ctx.createRadialGradient(b.x - 5, b.y - 5, 2, b.x, b.y, b.r);
+        grad.addColorStop(0, b.color.light);
+        grad.addColorStop(0.55, b.color.main);
+        grad.addColorStop(1, b.color.dark);
+
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(0,0,0,0.25)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      ballAnimFrame = requestAnimationFrame(animateBallsLoop);
+    }
+
+    function startBallStirring() {
+      isStirringBalls = true;
+      canvas.classList.add("active");
+      for (let b of balls) {
+        b.vy = -8 - Math.random() * 8;
+        b.vx = (Math.random() - 0.5) * 14;
+      }
+      if (!ballAnimFrame) animateBallsLoop();
+    }
+
+    function stopBallStirring() {
+      isStirringBalls = false;
+      setTimeout(() => {
+        if (!isStirringBalls) canvas.classList.remove("active");
+      }, 650);
+    }
+
+    // Excel File Selection & Filtering
+    document.getElementById("excelFile").addEventListener("change", function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      // Hide "Select Employee Excel" text once file is selected
+      const uploadLabel = document.getElementById("excelUploadLabel");
+      uploadLabel.textContent = "";
+      uploadLabel.classList.add("hidden-label");
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const data = new Uint8Array(evt.target.result);
+        const workbook = XLSX.read(data, { type: "array" });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: "" });
+        processExcelRows(rows);
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    function processExcelRows(rows) {
+      if (!rows || rows.length === 0) {
+        alert("Excel file is empty.");
+        return;
+      }
+
+      let headerRowIdx = 0;
+      let colMap = { dept: -1, empNo: -1, empName: -1, title: -1 };
+
+      for (let i = 0; i < Math.min(rows.length, 20); i++) {
+        const rowStr = rows[i].map(c => String(c).trim().toLowerCase());
+        const dIdx = rowStr.findIndex(c => c.includes("dept") || c.includes("部門"));
+        const idIdx = rowStr.findIndex(c => c.includes("emp no") || c.includes("emp_no") || c.includes("empid") || c.includes("工號") || c.includes("員工編號"));
+        const nIdx = rowStr.findIndex(c => c.includes("name") || c.includes("姓名"));
+        const tIdx = rowStr.findIndex(c => c.includes("title") || c.includes("position") || c.includes("職稱") || c.includes("職級") || c.includes("主管"));
+
+        if (dIdx !== -1 && idIdx !== -1) {
+          headerRowIdx = i;
+          colMap = { dept: dIdx, empNo: idIdx, empName: nIdx !== -1 ? nIdx : idIdx + 1, title: tIdx };
+          break;
+        }
+      }
+
+      if (colMap.dept === -1 || colMap.empNo === -1) {
+        colMap = { dept: 0, empNo: 1, empName: 2, title: 3 };
+      }
+
+      const uniqueEmployees = new Map();
+
+      for (let r = headerRowIdx + 1; r < rows.length; r++) {
+        const row = rows[r];
+        const deptCode = String(row[colMap.dept] || "").trim().toUpperCase();
+        const empNo = String(row[colMap.empNo] || "").trim().toUpperCase();
+        const empName = String(row[colMap.empName] || "").trim();
+        const title = colMap.title !== -1 ? String(row[colMap.title] || "").trim() : "";
+
+        if (!deptCode || !empNo) continue;
+
+        if (!deptCode.startsWith("E") && !deptCode.startsWith("A")) continue;
+
+        const isManager =
+          EXCLUDED_MANAGER_IDS.has(empNo) ||
+          empNo.startsWith("B96") ||
+          /manager|director|vp|經理|處長|協理|副總|總經理/i.test(title) ||
+          /manager|經理|處長|協理|副總|總經理/i.test(empName);
+
+        if (isManager) continue;
+        if (drawnEmpNos.has(empNo)) continue;
+
+        if (!uniqueEmployees.has(empNo)) {
+          uniqueEmployees.set(empNo, { deptCode, empNo, empName });
+        }
+      }
+
+      eligiblePool = Array.from(uniqueEmployees.values());
+      document.getElementById("btnDraw1").disabled = eligiblePool.length === 0;
+      document.getElementById("btnDraw30").disabled = eligiblePool.length === 0;
+      document.getElementById("statusMsg").textContent = `Ready (${eligiblePool.length} eligible).`;
+    }
+
+    // Draw Sequence
+    function executeSingleDrawSequence(isBatchMode = false) {
+      if (eligiblePool.length === 0) {
+        alert("No eligible employees remaining.");
+        stopBatchDraw();
+        return;
+      }
+
+      isDrawing = true;
+      const boxImg = document.getElementById("raffleBoxImg");
+      const handLayer = document.getElementById("handLayer");
+      const grabbedBall = document.getElementById("grabbedBall");
+      const popup = document.getElementById("winnerPopup");
+      const prizeName = "Lucky Prize";
+
+      popup.classList.remove("show");
+      grabbedBall.classList.remove("visible");
+      handLayer.classList.remove("reach-in", "pull-out");
+      void handLayer.offsetWidth;
+
+      boxImg.classList.add("shaking");
+      startBallStirring();
+      handLayer.classList.add("reach-in");
+
+      const stirTime = isBatchMode ? 750 : 900;
+      const pullTime = isBatchMode ? 550 : 650;
+
+      setTimeout(() => {
+        boxImg.classList.remove("shaking");
+        stopBallStirring();
+
+        const randIndex = Math.floor(Math.random() * eligiblePool.length);
+        const winner = eligiblePool.splice(randIndex, 1)[0];
+        winner.item = prizeName;
+
+        drawnEmpNos.add(winner.empNo);
+        saveDrawnHistory();
+        winnersList.push(winner);
+
+        grabbedBall.textContent = winner.empNo.slice(-4);
+        grabbedBall.classList.add("visible");
+        handLayer.classList.remove("reach-in");
+        void handLayer.offsetWidth;
+        handLayer.classList.add("pull-out");
+
+        setTimeout(() => {
+          document.getElementById("popPrize").textContent = winner.item;
+          document.getElementById("popDept").textContent = `Dept: ${winner.deptCode}`;
+          document.getElementById("popEmpNo").textContent = `Emp No: ${winner.empNo}`;
+          document.getElementById("popName").textContent = winner.empName;
+          popup.classList.add("show");
+
+          appendWinnerRow(winner, winnersList.length);
+          document.getElementById("winnerTotalCount").textContent = winnersList.length;
+
+          isDrawing = false;
+          if (!isBatchRunning) {
+            document.getElementById("btnDraw1").disabled = eligiblePool.length === 0;
+            document.getElementById("btnDraw30").disabled = eligiblePool.length === 0;
+          }
+        }, pullTime);
+      }, stirTime);
+    }
+
+    function startSingleDraw() {
+      if (isDrawing || isBatchRunning || eligiblePool.length === 0) return;
+      document.getElementById("btnDraw1").disabled = true;
+      document.getElementById("btnDraw30").disabled = true;
+      executeSingleDrawSequence(false);
+    }
+
+    function startBatchDraw(totalCount = 30) {
+      if (isDrawing || isBatchRunning || eligiblePool.length === 0) return;
+      isBatchRunning = true;
+      let drawnSoFar = 0;
+
+      document.getElementById("btnDraw1").disabled = true;
+      document.getElementById("btnDraw30").disabled = true;
+      document.getElementById("btnStop").style.display = "inline-block";
+
+      const runBatchStep = () => {
+        if (!isBatchRunning || drawnSoFar >= totalCount || eligiblePool.length === 0) {
+          stopBatchDraw();
+          document.getElementById("statusMsg").textContent = `Batch draw complete (${drawnSoFar} drawn).`;
+          return;
+        }
+        drawnSoFar++;
+        document.getElementById("statusMsg").textContent = `Drawing ${drawnSoFar} / ${totalCount} (2s per draw)...`;
+        executeSingleDrawSequence(true);
+      };
+
+      runBatchStep();
+      batchTimer = setInterval(runBatchStep, 2000);
+    }
+
+    function stopBatchDraw() {
+      isBatchRunning = false;
+      if (batchTimer) {
+        clearInterval(batchTimer);
+        batchTimer = null;
+      }
+      document.getElementById("btnStop").style.display = "none";
+      if (!isDrawing) {
+        document.getElementById("btnDraw1").disabled = eligiblePool.length === 0;
+        document.getElementById("btnDraw30").disabled = eligiblePool.length === 0;
+      }
+    }
+
+    function appendWinnerRow(winner, index) {
+      const tbody = document.getElementById("winnerTableBody");
+      const tr = document.createElement("tr");
+      tr.className = "new-row";
+      tr.innerHTML = `
+        <td>${index}</td>
+        <td><strong>${winner.deptCode}</strong></td>
+        <td>${winner.empNo}</td>
+        <td style="color:#fde047; font-weight:bold;">${winner.empName}</td>
+        <td>${winner.item}</td>
+      `;
+      tbody.appendChild(tr);
+      const container = document.querySelector(".table-container");
+      container.scrollTop = container.scrollHeight;
+    }
+
+    async function syncToGoogleSheets() {
+      const pendingWinners = winnersList.slice(syncedCount);
+      if (pendingWinners.length === 0) {
+        alert(winnersList.length === 0 ? "No winners to save." : "All winners already saved to Google Sheet.");
+        return;
+      }
+
+      document.getElementById("statusMsg").textContent = `Saving ${pendingWinners.length} records to Google Sheet...`;
+      try {
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ winners: pendingWinners })
+        });
+        syncedCount = winnersList.length;
+        document.getElementById("statusMsg").textContent = `Saved ${pendingWinners.length} records to Google Sheet.`;
+        alert(`Saved ${pendingWinners.length} records to Google Sheet.`);
+      } catch (error) {
+        alert("Failed to save to Google Sheet: " + error);
+      }
+    }
+
+    function exportToExcel() {
+      if (winnersList.length === 0) {
+        alert("No winners to export.");
+        return;
+      }
+      const exportData = winnersList.map(w => ({
+        "Dept Code": w.deptCode,
+        "Emp No": w.empNo,
+        "Emp Name": w.empName,
+        "ITEM": w.item
+      }));
+      const ws = XLSX.utils.json_to_sheet(exportData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "工作表1");
+      XLSX.writeFile(wb, "2027_Raffle_Winners.xlsx");
+    }
+  </script>
+</body>
+</html>
