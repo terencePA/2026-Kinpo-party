@@ -566,17 +566,27 @@
 
     function resetDrawnHistory() {
       if (!confirm("Reset all drawn records so previously won employees can draw again?")) return;
-      drawnEmpNos.clear();
-      saveDrawnHistory();
-      winnersList = [];
-      document.getElementById("winnerTableBody").innerHTML = "";
-      document.getElementById("winnerTotalCount").textContent = "0";
-      const popup = document.getElementById("winnerPopup");
-      popup.classList.remove("mega", "docked");
-      const grabbedBall = document.getElementById("grabbedBall");
-      grabbedBall.classList.remove("visible");
-      grabbedBall.textContent = "";
-      autoLoadFromGoogleSheet();
+
+      const finishReset = () => {
+        drawnEmpNos.clear();
+        saveDrawnHistory();
+        winnersList = [];
+        document.getElementById("winnerTableBody").innerHTML = "";
+        document.getElementById("winnerTotalCount").textContent = "0";
+        const popup = document.getElementById("winnerPopup");
+        popup.classList.remove("mega", "docked");
+        const grabbedBall = document.getElementById("grabbedBall");
+        grabbedBall.classList.remove("visible");
+        grabbedBall.textContent = "";
+        autoLoadFromGoogleSheet();
+      };
+
+      if (winnersList.length > 0) {
+        exportToExcel();
+        setTimeout(finishReset, 350);
+      } else {
+        finishReset();
+      }
     }
 
     // Continuous Stirring Balls Canvas Animation (preserves positions & velocity across draws)
