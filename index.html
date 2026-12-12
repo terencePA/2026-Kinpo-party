@@ -19,7 +19,6 @@
       color: #fff;
       min-height: 100vh;
     }
-    /* Top Bar */
     .top-bar {
       background: rgba(0, 0, 0, 0.8);
       backdrop-filter: blur(8px);
@@ -28,35 +27,25 @@
       flex-wrap: wrap;
       gap: 12px;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-start;
       border-bottom: 2px solid var(--gold);
       position: sticky;
       top: 0;
       z-index: 100;
+      min-height: 52px;
     }
-    .control-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-    label.btn-upload {
-      background: linear-gradient(180deg, #fbbf24, #d97706);
-      color: #1f2937;
+    .loading-badge {
+      background: rgba(251, 191, 36, 0.2);
+      border: 1px solid #fbbf24;
+      color: #fde68a;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 14px;
       font-weight: bold;
-      padding: 8px 16px;
-      border-radius: 8px;
-      cursor: pointer;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-      transition: transform 0.15s;
-    }
-    label.btn-upload:hover { transform: scale(1.03); }
-    label.btn-upload.hidden-label {
       display: none;
     }
-    input[type="file"] { display: none; }
+    .loading-badge.active { display: inline-block; }
 
-    /* Main Stage */
     .main-container {
       max-width: 1280px;
       margin: 24px auto;
@@ -69,7 +58,6 @@
       .main-container { grid-template-columns: 1fr; }
     }
 
-    /* Raffle Box Stage */
     .raffle-stage {
       position: relative;
       background: #fff;
@@ -99,20 +87,15 @@
       z-index: 1;
     }
 
-    /* Stirring Balls Canvas */
+    /* Stirring Balls Canvas inside box window */
     #ballsCanvas {
       position: absolute;
-      left: 24.5%;
-      top: 40%;
-      width: 37%;
-      height: 39%;
+      left: 25.5%;
+      top: 41%;
+      width: 35%;
+      height: 35%;
       z-index: 2;
       pointer-events: none;
-      border-radius: 6px;
-      opacity: 0;
-      transition: opacity 0.25s ease;
-    }
-    #ballsCanvas.active {
       opacity: 1;
     }
 
@@ -184,7 +167,6 @@
       animation: boxShake 0.25s infinite;
     }
 
-    /* Winner Popup Card */
     .winner-popup {
       position: absolute;
       top: 52%;
@@ -219,7 +201,6 @@
     .winner-popup .emp-no { font-size: 22px; font-weight: 900; color: #1f2937; margin: 4px 0; }
     .winner-popup .emp-name { font-size: 32px; font-weight: 900; color: #b91c1c; }
 
-    /* Draw Action Buttons */
     .action-panel {
       width: 100%;
       background: #1f2937;
@@ -269,7 +250,6 @@
       display: none;
     }
 
-    /* Right Panel: Winners List */
     .results-panel {
       background: rgba(17, 24, 39, 0.9);
       border-radius: 16px;
@@ -362,23 +342,18 @@
 </head>
 <body>
 
-  <!-- Top Bar -->
   <div class="top-bar">
-    <div class="control-group">
-      <label class="btn-upload" id="excelUploadLabel" for="excelFile">Select Employee Excel</label>
-      <input type="file" id="excelFile" accept=".xls,.xlsx,.csv" />
-    </div>
+    <span class="loading-badge" id="loadingBadge">讀取名單中</span>
   </div>
 
-  <!-- Main Content -->
   <div class="main-container">
     <!-- Left: Raffle Box Animation -->
     <div class="raffle-stage">
       <div class="box-wrapper" id="boxStage">
-        <img id="raffleBoxImg" class="bg-box" src="raffle_box.png" alt="Lucky Raffle Box" onerror="this.src='https://placehold.co/600x600/b91c1c/fde047?text=Save+raffle_box.png'" />
+        <img id="raffleBoxImg" class="bg-box" src="raffle_box.png" alt="Lucky Raffle Box" />
 
-        <!-- Stirring Balls Canvas -->
-        <canvas id="ballsCanvas" width="240" height="250"></canvas>
+        <!-- Stirring Balls Canvas (continuous motion & state across draws) -->
+        <canvas id="ballsCanvas" width="280" height="280"></canvas>
 
         <!-- Realistic Five-Finger Hand Holding & Pulling Ball SVG -->
         <div class="hand-grab-layer" id="handLayer">
@@ -406,7 +381,6 @@
         </div>
       </div>
 
-      <!-- Draw Action Buttons -->
       <div class="action-panel">
         <button class="btn-draw btn-single" id="btnDraw1" onclick="startSingleDraw()" disabled>Draw 1</button>
         <button class="btn-draw btn-batch" id="btnDraw30" onclick="startBatchDraw(30)" disabled>Draw 30 (2s each)</button>
@@ -425,7 +399,7 @@
         </div>
       </div>
 
-      <div class="status-msg" id="statusMsg">Loading Time Log.xls 1211.xls...</div>
+      <div class="status-msg" id="statusMsg"></div>
 
       <div class="table-container">
         <table>
@@ -446,7 +420,8 @@
 
   <script>
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz4g0zbQ-h97INuCN5vvGkUQTvfTT5JdPUgdxXMCAfv9zjnbRWfnP-N1OQpDBpgiw-EIw/exec";
-    const AUTO_EXCEL_FILENAME = "Time Log.xls 1211.xls";
+    const SOURCE_SHEET_ID = "17gh39In8v_0PIEBnbfVhBnskwTc_BnKaTIvoZmlHd58";
+    const SOURCE_SHEET_NAME = "工作表1";
     const EXCLUDED_MANAGER_IDS = new Set(["B960115"]);
     const STORAGE_KEY_DRAWN = "raffle_2027_drawn_emp_nos";
 
@@ -473,10 +448,10 @@
       document.getElementById("winnerTableBody").innerHTML = "";
       document.getElementById("winnerTotalCount").textContent = "0";
       document.getElementById("winnerPopup").classList.remove("show");
-      autoLoadExcelFromRepo();
+      autoLoadFromGoogleSheet();
     }
 
-    // Stirring Balls Canvas Animation
+    // Continuous Stirring Balls Canvas Animation (preserves positions & velocity across draws)
     const canvas = document.getElementById("ballsCanvas");
     const ctx = canvas.getContext("2d");
     let balls = [];
@@ -492,11 +467,11 @@
       for (let i = 0; i < 36; i++) {
         const c = colors[i % 2];
         balls.push({
-          x: 25 + Math.random() * (canvas.width - 50),
-          y: 90 + Math.random() * (canvas.height - 110),
-          vx: (Math.random() - 0.5) * 4,
-          vy: (Math.random() - 0.5) * 4,
-          r: 16,
+          x: 24 + Math.random() * (canvas.width - 48),
+          y: 110 + Math.random() * (canvas.height - 130),
+          vx: (Math.random() - 0.5) * 2.5,
+          vy: (Math.random() - 0.5) * 2.5,
+          r: 14,
           color: c
         });
       }
@@ -507,21 +482,23 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       for (let b of balls) {
         if (isStirringBalls) {
-          b.vy += (Math.random() - 0.58) * 5.2;
-          b.vx += (Math.random() - 0.5) * 5.5;
+          b.vy += (Math.random() - 0.56) * 5.6;
+          b.vx += (Math.random() - 0.5) * 5.8;
         } else {
-          b.vy += 0.6;
-          b.vx *= 0.92;
+          b.vx *= 0.85;
+          b.vy *= 0.85;
+          if (Math.abs(b.vx) < 0.05) b.vx = 0;
+          if (Math.abs(b.vy) < 0.05) b.vy = 0;
         }
         b.vx = Math.max(-14, Math.min(14, b.vx));
         b.vy = Math.max(-15, Math.min(15, b.vy));
         b.x += b.vx;
         b.y += b.vy;
 
-        if (b.x - b.r < 4) { b.x = 4 + b.r; b.vx *= -0.8; }
-        if (b.x + b.r > canvas.width - 4) { b.x = canvas.width - 4 - b.r; b.vx *= -0.8; }
-        if (b.y - b.r < 12) { b.y = 12 + b.r; b.vy *= -0.7; }
-        if (b.y + b.r > canvas.height - 4) { b.y = canvas.height - 4 - b.r; b.vy *= -0.65; }
+        if (b.x - b.r < 4) { b.x = 4 + b.r; b.vx = Math.abs(b.vx) * 0.8; }
+        if (b.x + b.r > canvas.width - 4) { b.x = canvas.width - 4 - b.r; b.vx = -Math.abs(b.vx) * 0.8; }
+        if (b.y - b.r < 10) { b.y = 10 + b.r; b.vy = Math.abs(b.vy) * 0.7; }
+        if (b.y + b.r > canvas.height - 4) { b.y = canvas.height - 4 - b.r; b.vy = -Math.abs(b.vy) * 0.65; }
 
         const grad = ctx.createRadialGradient(b.x - 5, b.y - 5, 2, b.x, b.y, b.r);
         grad.addColorStop(0, b.color.light);
@@ -539,72 +516,88 @@
       ballAnimFrame = requestAnimationFrame(animateBallsLoop);
     }
 
+    ballAnimFrame = requestAnimationFrame(animateBallsLoop);
+
     function startBallStirring() {
       isStirringBalls = true;
-      canvas.classList.add("active");
       for (let b of balls) {
-        b.vy = -8 - Math.random() * 8;
-        b.vx = (Math.random() - 0.5) * 14;
+        b.vy += -6 - Math.random() * 8;
+        b.vx += (Math.random() - 0.5) * 12;
       }
-      if (!ballAnimFrame) animateBallsLoop();
     }
 
     function stopBallStirring() {
       isStirringBalls = false;
-      setTimeout(() => {
-        if (!isStirringBalls) canvas.classList.remove("active");
-      }, 650);
     }
 
-    function parseWorkbookArrayBuffer(arrayBuffer) {
-      const data = new Uint8Array(arrayBuffer);
-      const workbook = XLSX.read(data, { type: "array" });
-      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: "" });
-      processExcelRows(rows);
+    function loadGoogleSheetViaJSONP(sheetId, sheetName) {
+      return new Promise((resolve, reject) => {
+        const callbackName = "gvizCallback_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+        const script = document.createElement("script");
+        const timeoutId = setTimeout(() => {
+          cleanup();
+          reject(new Error("Timeout loading Google Sheet"));
+        }, 20000);
+
+        function cleanup() {
+          clearTimeout(timeoutId);
+          delete window[callbackName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[callbackName] = function (response) {
+          cleanup();
+          if (!response || response.status === "error" || !response.table) {
+            reject(new Error("Invalid Google Sheet response"));
+            return;
+          }
+          const table = response.table;
+          const rows = [];
+          if (table.cols && table.cols.some(c => c.label)) {
+            rows.push(table.cols.map(c => c.label || ""));
+          }
+          for (const r of table.rows || []) {
+            rows.push((r.c || []).map(cell => (cell && cell.v !== null && cell.v !== undefined ? cell.v : "")));
+          }
+          resolve(rows);
+        };
+
+        const encodedSheet = encodeURIComponent(sheetName);
+        script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?sheet=${encodedSheet}&tqx=responseHandler:${callbackName}&t=${Date.now()}`;
+        script.onerror = () => {
+          cleanup();
+          reject(new Error("Failed to load Google Sheet script"));
+        };
+        document.body.appendChild(script);
+      });
     }
 
-    // Auto-load Excel from the same GitHub repository folder
-    async function autoLoadExcelFromRepo() {
+    async function autoLoadFromGoogleSheet() {
+      const badge = document.getElementById("loadingBadge");
+      badge.classList.add("active");
+      document.getElementById("btnDraw1").disabled = true;
+      document.getElementById("btnDraw30").disabled = true;
+
       try {
-        const res = await fetch(`./${encodeURIComponent(AUTO_EXCEL_FILENAME)}?t=${Date.now()}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const arrayBuffer = await res.arrayBuffer();
-        const uploadLabel = document.getElementById("excelUploadLabel");
-        uploadLabel.textContent = "";
-        uploadLabel.classList.add("hidden-label");
-        parseWorkbookArrayBuffer(arrayBuffer);
+        const rows = await loadGoogleSheetViaJSONP(SOURCE_SHEET_ID, SOURCE_SHEET_NAME);
+        processSheetRows(rows);
       } catch (err) {
-        document.getElementById("statusMsg").textContent = "Auto-load failed. Please select Excel manually.";
+        document.getElementById("statusMsg").textContent = "Failed to auto-load Google Sheet (check sharing permissions).";
+      } finally {
+        badge.classList.remove("active");
       }
     }
 
-    // Fallback manual Excel file selection
-    document.getElementById("excelFile").addEventListener("change", function(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      const uploadLabel = document.getElementById("excelUploadLabel");
-      uploadLabel.textContent = "";
-      uploadLabel.classList.add("hidden-label");
-
-      const reader = new FileReader();
-      reader.onload = function(evt) {
-        parseWorkbookArrayBuffer(evt.target.result);
-      };
-      reader.readAsArrayBuffer(file);
-    });
-
-    function processExcelRows(rows) {
+    function processSheetRows(rows) {
       if (!rows || rows.length === 0) {
-        alert("Excel file is empty.");
+        alert("Google Sheet is empty.");
         return;
       }
 
-      let headerRowIdx = 0;
-      let colMap = { dept: -1, empNo: -1, empName: -1, title: -1 };
+      let headerRowIdx = -1;
+      let colMap = { dept: 0, empNo: 1, empName: 2, title: -1 };
 
-      for (let i = 0; i < Math.min(rows.length, 20); i++) {
+      for (let i = 0; i < Math.min(rows.length, 10); i++) {
         const rowStr = rows[i].map(c => String(c).trim().toLowerCase());
         const dIdx = rowStr.findIndex(c => c.includes("dept") || c.includes("部門"));
         const idIdx = rowStr.findIndex(c => c.includes("emp no") || c.includes("emp_no") || c.includes("empid") || c.includes("工號") || c.includes("員工編號"));
@@ -618,10 +611,6 @@
         }
       }
 
-      if (colMap.dept === -1 || colMap.empNo === -1) {
-        colMap = { dept: 0, empNo: 1, empName: 2, title: 3 };
-      }
-
       const uniqueEmployees = new Map();
 
       for (let r = headerRowIdx + 1; r < rows.length; r++) {
@@ -632,7 +621,6 @@
         const title = colMap.title !== -1 ? String(row[colMap.title] || "").trim() : "";
 
         if (!deptCode || !empNo) continue;
-
         if (!deptCode.startsWith("E") && !deptCode.startsWith("A")) continue;
 
         const isManager =
@@ -655,7 +643,6 @@
       document.getElementById("statusMsg").textContent = `Ready (${eligiblePool.length} eligible).`;
     }
 
-    // Draw Sequence
     function executeSingleDrawSequence(isBatchMode = false) {
       if (eligiblePool.length === 0) {
         alert("No eligible employees remaining.");
@@ -819,8 +806,7 @@
       XLSX.writeFile(wb, "2027_Raffle_Winners.xlsx");
     }
 
-    // Trigger automatic load on page open
-    window.addEventListener("DOMContentLoaded", autoLoadExcelFromRepo);
+    window.addEventListener("DOMContentLoaded", autoLoadFromGoogleSheet);
   </script>
 </body>
 </html>
