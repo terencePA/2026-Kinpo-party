@@ -13,11 +13,14 @@
       --light-gold: #fef3c7;
     }
     * { box-sizing: border-box; font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
       background: linear-gradient(135deg, #450a0a 0%, #7f1d1d 50%, #991b1b 100%);
       color: #fff;
-      min-height: 100vh;
+      overflow-x: hidden;
     }
     .loading-badge {
       position: fixed;
@@ -36,12 +39,13 @@
     .loading-badge.active { display: inline-block; }
 
     .main-container {
-      max-width: 1360px;
-      margin: 20px auto;
-      padding: 0 20px;
+      width: 100%;
+      min-height: 100vh;
+      margin: 0;
+      padding: 0;
       display: grid;
-      grid-template-columns: 1.05fr 1.05fr;
-      gap: 24px;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
     }
     @media (max-width: 960px) {
       .main-container { grid-template-columns: 1fr; }
@@ -49,19 +53,23 @@
 
     .raffle-stage {
       position: relative;
+      width: 100%;
+      min-height: 100vh;
       background: #fff;
-      border-radius: 16px;
+      border-radius: 0;
       overflow: hidden;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+      box-shadow: none;
       border: 4px solid #fbbf24;
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: space-between;
     }
     .box-wrapper {
       position: relative;
       width: 100%;
-      aspect-ratio: 1 / 1;
+      flex: 1;
+      min-height: 520px;
       background: radial-gradient(circle, #fffbeb 0%, #dc2626 100%);
       display: flex;
       align-items: center;
@@ -305,13 +313,14 @@
     }
 
     .results-panel {
-      background: rgba(17, 24, 39, 0.92);
-      border-radius: 16px;
-      border: 2px solid #fbbf24;
+      width: 100%;
+      min-height: 100vh;
+      background: rgba(17, 24, 39, 0.94);
+      border-radius: 0;
+      border: 4px solid #fbbf24;
       padding: 20px;
       display: flex;
       flex-direction: column;
-      max-height: 780px;
     }
     .panel-header {
       display: flex;
@@ -423,22 +432,29 @@
       text-overflow: ellipsis;
     }
     th.col-idx, td.col-idx {
-      width: 58px;
-      padding-left: 8px;
-      padding-right: 4px;
+      width: 46px;
+      padding-left: 6px;
+      padding-right: 2px;
     }
     th.col-dept, td.col-dept {
-      width: 155px;
+      width: 150px;
+      padding-left: 4px;
+      padding-right: 4px;
     }
     th.col-empno, td.col-empno {
-      width: 165px;
+      width: 122px;
+      padding-left: 4px;
+      padding-right: 2px;
     }
     th.col-empname, td.col-empname {
       width: auto;
+      padding-left: 4px;
+      padding-right: 4px;
     }
     th.col-price, td.col-price {
-      width: 105px;
-      padding-right: 8px;
+      width: 92px;
+      padding-left: 4px;
+      padding-right: 6px;
     }
     td.col-dept,
     td.col-empno,
@@ -512,7 +528,7 @@
       <div class="status-row">
         <div class="status-msg" id="statusMsg"></div>
         <div class="prize-selector-wrap">
-          <label for="prizeSelect">獎項:</label>
+          <label for="prizeSelect">Price:</label>
           <select id="prizeSelect" class="prize-select">
             <option value="1000">1000</option>
             <option value="2000">2000</option>
@@ -527,7 +543,7 @@
           <thead>
             <tr>
               <th class="col-idx">#</th>
-              <th class="col-dept">Dept Name</th>
+              <th class="col-dept">Dept</th>
               <th class="col-empno">Emp No</th>
               <th class="col-empname">Emp Name</th>
               <th class="col-price">Price</th>
@@ -677,7 +693,7 @@
       return "";
     }
 
-    function loadGoogleSheetViaJSONP(sheetId, sheetName, customQuery = "") {
+    function loadGoogleSheetViaJSONP(sheetId, sheetName) {
       return new Promise((resolve, reject) => {
         const callbackName = "gvizCallback_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
         const script = document.createElement("script");
@@ -700,6 +716,9 @@
           }
           const table = response.table;
           const rows = [];
+          if (table.cols && table.cols.some(c => c.label)) {
+            rows.push(table.cols.map(c => c.label || ""));
+          }
           for (const r of table.rows || []) {
             rows.push((r.c || []).map(cell => extractCellValue(cell)));
           }
@@ -707,8 +726,7 @@
         };
 
         const encodedSheet = encodeURIComponent(sheetName);
-        const tqParam = customQuery ? `&tq=${encodeURIComponent(customQuery)}` : "";
-        script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?sheet=${encodedSheet}${tqParam}&tqx=responseHandler:${callbackName}&t=${Date.now()}`;
+        script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?sheet=${encodedSheet}&tqx=responseHandler:${callbackName}&t=${Date.now()}`;
         script.onerror = () => {
           cleanup();
           reject(new Error("Failed to load Google Sheet script"));
@@ -779,7 +797,6 @@
         if (/^(item|prize|price|獎項)$/i.test(val)) continue;
         if (!items.includes(val)) items.push(val);
       }
-      console.log("Prize rows from sheet:", rows, "Parsed items:", items);
       if (items.length > 0) {
         const prev = select.value;
         select.innerHTML = "";
@@ -802,7 +819,7 @@
       try {
         const [empRows, prizeRows, deptRows, excludedRows] = await Promise.all([
           loadGoogleSheetViaJSONP(SOURCE_SHEET_ID, SOURCE_SHEET_NAME),
-          loadGoogleSheetViaJSONP(SOURCE_SHEET_ID, PRIZE_SHEET_NAME, "select A").catch(() => []),
+          loadGoogleSheetViaJSONP(SOURCE_SHEET_ID, PRIZE_SHEET_NAME).catch(() => []),
           loadGoogleSheetViaJSONP(SOURCE_SHEET_ID, DEPT_SHEET_NAME).catch(() => []),
           loadGoogleSheetViaJSONP(SOURCE_SHEET_ID, EXCLUDED_SHEET_NAME).catch(() => [])
         ]);
@@ -1025,7 +1042,7 @@
         return;
       }
       const exportData = winnersList.map(w => ({
-        "Dept Name": w.deptName,
+        "Dept": w.deptName,
         "Emp No": w.empNo,
         "Emp Name": w.empName,
         "Price": w.price
