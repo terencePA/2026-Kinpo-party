@@ -19,23 +19,11 @@
       color: #fff;
       min-height: 100vh;
     }
-    .top-bar {
-      background: rgba(0, 0, 0, 0.8);
-      backdrop-filter: blur(8px);
-      padding: 12px 24px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      justify-content: flex-start;
-      border-bottom: 2px solid var(--gold);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      min-height: 52px;
-    }
     .loading-badge {
-      background: rgba(251, 191, 36, 0.2);
+      position: fixed;
+      top: 12px;
+      left: 20px;
+      background: rgba(0, 0, 0, 0.78);
       border: 1px solid #fbbf24;
       color: #fde68a;
       padding: 6px 14px;
@@ -43,12 +31,13 @@
       font-size: 14px;
       font-weight: bold;
       display: none;
+      z-index: 200;
     }
     .loading-badge.active { display: inline-block; }
 
     .main-container {
       max-width: 1360px;
-      margin: 24px auto;
+      margin: 20px auto;
       padding: 0 20px;
       display: grid;
       grid-template-columns: 1.05fr 1.05fr;
@@ -87,7 +76,6 @@
       z-index: 1;
     }
 
-    /* Stirring Balls Canvas inside box window */
     #ballsCanvas {
       position: absolute;
       left: 25.5%;
@@ -99,7 +87,6 @@
       opacity: 1;
     }
 
-    /* Hand Grab Animation Layer */
     .hand-grab-layer {
       position: absolute;
       top: -310px;
@@ -170,7 +157,6 @@
       animation: boxShake 0.25s infinite;
     }
 
-    /* Winner Popup Card: Two-stage zoom (Full-screen for 2s, then docks to left box center) */
     .winner-popup {
       position: fixed;
       top: 50%;
@@ -216,7 +202,6 @@
       line-height: 1.08;
     }
 
-    /* Docked state inside left raffle box */
     .winner-popup.docked {
       position: absolute;
       top: 52%;
@@ -406,42 +391,61 @@
     .table-container {
       flex: 1;
       overflow-y: auto;
+      overflow-x: auto;
       border: 1px solid #374151;
       border-radius: 8px;
     }
     table {
       width: 100%;
+      table-layout: fixed;
       border-collapse: collapse;
       text-align: left;
     }
     th {
       background: #374151;
       color: #fde68a;
-      padding: 12px 6px;
+      padding: 10px 6px;
       position: sticky;
       top: 0;
-      font-size: 17px;
+      font-size: 26px;
       font-weight: 800;
       z-index: 2;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     td {
-      padding: 12px 6px;
+      padding: 10px 6px;
       border-bottom: 1px solid #374151;
-      font-size: 17px;
+      font-size: 26px;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     th.col-idx, td.col-idx {
-      width: 34px;
+      width: 58px;
       padding-left: 8px;
       padding-right: 4px;
+    }
+    th.col-dept, td.col-dept {
+      width: 155px;
+    }
+    th.col-empno, td.col-empno {
+      width: 165px;
+    }
+    th.col-empname, td.col-empname {
+      width: auto;
+    }
+    th.col-price, td.col-price {
+      width: 105px;
+      padding-right: 8px;
     }
     td.col-dept,
     td.col-empno,
     td.col-empname {
-      font-size: 21px;
+      font-size: 26px;
       font-weight: 800;
-      letter-spacing: 0.2px;
+      letter-spacing: 0;
     }
     td.col-empname {
       color: #fde047;
@@ -457,20 +461,14 @@
 </head>
 <body>
 
-  <div class="top-bar">
-    <span class="loading-badge" id="loadingBadge">讀取名單與獎項中...</span>
-  </div>
+  <span class="loading-badge" id="loadingBadge">讀取名單與獎項中...</span>
 
   <div class="main-container">
-    <!-- Left: Raffle Box Animation -->
     <div class="raffle-stage">
       <div class="box-wrapper" id="boxStage">
         <img id="raffleBoxImg" class="bg-box" src="raffle_box.png" alt="Lucky Raffle Box" />
-
-        <!-- Stirring Balls Canvas (continuous motion & state across draws) -->
         <canvas id="ballsCanvas" width="280" height="280"></canvas>
 
-        <!-- Realistic Five-Finger Hand Holding & Pulling Ball SVG -->
         <div class="hand-grab-layer" id="handLayer">
           <svg width="180" height="340" viewBox="0 0 180 340" fill="none" xmlns="http://www.w3.org/2000/svg">
             <rect x="64" y="0" width="52" height="155" rx="14" fill="#991B1B" stroke="#FBBF24" stroke-width="3.5"/>
@@ -487,7 +485,6 @@
           <div class="grabbed-ball" id="grabbedBall"></div>
         </div>
 
-        <!-- Winner Popup Card -->
         <div class="winner-popup" id="winnerPopup">
           <div class="prize-tag" id="popPrize">1000</div>
           <div class="emp-dept" id="popDept">--</div>
@@ -498,12 +495,11 @@
 
       <div class="action-panel">
         <button class="btn-draw btn-single" id="btnDraw1" onclick="startSingleDraw()" disabled>Draw 1</button>
-        <button class="btn-draw btn-batch" id="btnDraw30" onclick="startBatchDraw(30)" disabled aria-label="Draw 30"></button>
+        <button class="btn-draw btn-batch" id="btnDraw5" onclick="startBatchDraw(5)" disabled aria-label="Draw 5"></button>
         <button class="btn-stop" id="btnStop" onclick="stopBatchDraw()">Stop</button>
       </div>
     </div>
 
-    <!-- Right: Winners List -->
     <div class="results-panel">
       <div class="panel-header">
         <h2>Winners (<span id="winnerTotalCount">0</span>)</h2>
@@ -531,10 +527,10 @@
           <thead>
             <tr>
               <th class="col-idx">#</th>
-              <th>Dept Code</th>
-              <th>Emp No</th>
-              <th>Emp Name</th>
-              <th>ITEM</th>
+              <th class="col-dept">Dept Name</th>
+              <th class="col-empno">Emp No</th>
+              <th class="col-empname">Emp Name</th>
+              <th class="col-price">Price</th>
             </tr>
           </thead>
           <tbody id="winnerTableBody"></tbody>
@@ -547,9 +543,12 @@
     const SOURCE_SHEET_ID = "17gh39In8v_0PIEBnbfVhBnskwTc_BnKaTIvoZmlHd58";
     const SOURCE_SHEET_NAME = "工作表1";
     const PRIZE_SHEET_NAME = "獎項";
-    const EXCLUDED_MANAGER_IDS = new Set(["B960115"]);
+    const DEPT_SHEET_NAME = "部門";
+    const EXCLUDED_SHEET_NAME = "不抽中名單";
     const STORAGE_KEY_DRAWN = "raffle_2027_drawn_emp_nos";
 
+    let excludedEmpNos = new Set();
+    let deptNameMap = new Map();
     let eligiblePool = [];
     let winnersList = [];
     let batchTimer = null;
@@ -589,7 +588,6 @@
       }
     }
 
-    // Continuous Stirring Balls Canvas Animation (preserves positions & velocity across draws)
     const canvas = document.getElementById("ballsCanvas");
     const ctx = canvas.getContext("2d");
     let balls = [];
@@ -668,7 +666,18 @@
       isStirringBalls = false;
     }
 
-    function loadGoogleSheetViaJSONP(sheetId, sheetName) {
+    function extractCellValue(cell) {
+      if (!cell) return "";
+      if (cell.f !== null && cell.f !== undefined && String(cell.f).trim() !== "") {
+        return cell.f;
+      }
+      if (cell.v !== null && cell.v !== undefined) {
+        return cell.v;
+      }
+      return "";
+    }
+
+    function loadGoogleSheetViaJSONP(sheetId, sheetName, customQuery = "") {
       return new Promise((resolve, reject) => {
         const callbackName = "gvizCallback_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
         const script = document.createElement("script");
@@ -691,23 +700,73 @@
           }
           const table = response.table;
           const rows = [];
-          if (table.cols && table.cols.some(c => c.label)) {
-            rows.push(table.cols.map(c => c.label || ""));
-          }
           for (const r of table.rows || []) {
-            rows.push((r.c || []).map(cell => (cell && cell.v !== null && cell.v !== undefined ? cell.v : "")));
+            rows.push((r.c || []).map(cell => extractCellValue(cell)));
           }
           resolve(rows);
         };
 
         const encodedSheet = encodeURIComponent(sheetName);
-        script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?sheet=${encodedSheet}&tqx=responseHandler:${callbackName}&t=${Date.now()}`;
+        const tqParam = customQuery ? `&tq=${encodeURIComponent(customQuery)}` : "";
+        script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?sheet=${encodedSheet}${tqParam}&tqx=responseHandler:${callbackName}&t=${Date.now()}`;
         script.onerror = () => {
           cleanup();
           reject(new Error("Failed to load Google Sheet script"));
         };
         document.body.appendChild(script);
       });
+    }
+
+    function buildExcludedEmpSet(rows) {
+      excludedEmpNos = new Set();
+      if (!rows || rows.length === 0) return;
+
+      let empNoIdx = 0;
+      let startRow = 0;
+
+      const firstRowStr = rows[0].map(c => String(c).trim().toLowerCase());
+      const idIdx = firstRowStr.findIndex(c => c.includes("emp no") || c.includes("emp_no") || c.includes("empid") || c.includes("工號") || c.includes("員工編號"));
+      if (idIdx !== -1) {
+        empNoIdx = idIdx;
+        startRow = 1;
+      }
+
+      for (let i = startRow; i < rows.length; i++) {
+        const row = rows[i];
+        if (!row) continue;
+        const empNo = String(row[empNoIdx] ?? "").trim().toUpperCase();
+        if (empNo && !/^(emp\s*no|empid|工號|員工編號)$/i.test(empNo)) {
+          excludedEmpNos.add(empNo);
+        }
+      }
+    }
+
+    function buildDeptNameMap(rows) {
+      deptNameMap = new Map();
+      if (!rows || rows.length === 0) return;
+
+      let codeIdx = 0;
+      let nameIdx = 1;
+      let startRow = 0;
+
+      const firstRowStr = rows[0].map(c => String(c).trim().toLowerCase());
+      const cIdx = firstRowStr.findIndex(c => c.includes("code") || c.includes("代碼") || c.includes("編號"));
+      const nIdx = firstRowStr.findIndex(c => c.includes("name") || c.includes("名稱"));
+      if (cIdx !== -1 || nIdx !== -1) {
+        if (cIdx !== -1) codeIdx = cIdx;
+        if (nIdx !== -1) nameIdx = nIdx;
+        startRow = 1;
+      }
+
+      for (let i = startRow; i < rows.length; i++) {
+        const row = rows[i];
+        if (!row) continue;
+        const code = String(row[codeIdx] ?? "").trim().toUpperCase();
+        const name = String(row[nameIdx] ?? "").trim();
+        if (code && name) {
+          deptNameMap.set(code, name);
+        }
+      }
     }
 
     function populatePrizeDropdown(rows) {
@@ -717,9 +776,10 @@
         if (!row || row.length === 0) continue;
         const val = String(row[0] ?? "").trim();
         if (!val) continue;
-        if (/^(item|prize|獎項)$/i.test(val)) continue;
+        if (/^(item|prize|price|獎項)$/i.test(val)) continue;
         if (!items.includes(val)) items.push(val);
       }
+      console.log("Prize rows from sheet:", rows, "Parsed items:", items);
       if (items.length > 0) {
         const prev = select.value;
         select.innerHTML = "";
@@ -737,13 +797,21 @@
       const badge = document.getElementById("loadingBadge");
       badge.classList.add("active");
       document.getElementById("btnDraw1").disabled = true;
-      document.getElementById("btnDraw30").disabled = true;
+      document.getElementById("btnDraw5").disabled = true;
 
       try {
-        const [empRows, prizeRows] = await Promise.all([
+        const [empRows, prizeRows, deptRows, excludedRows] = await Promise.all([
           loadGoogleSheetViaJSONP(SOURCE_SHEET_ID, SOURCE_SHEET_NAME),
-          loadGoogleSheetViaJSONP(SOURCE_SHEET_ID, PRIZE_SHEET_NAME).catch(() => [])
+          loadGoogleSheetViaJSONP(SOURCE_SHEET_ID, PRIZE_SHEET_NAME, "select A").catch(() => []),
+          loadGoogleSheetViaJSONP(SOURCE_SHEET_ID, DEPT_SHEET_NAME).catch(() => []),
+          loadGoogleSheetViaJSONP(SOURCE_SHEET_ID, EXCLUDED_SHEET_NAME).catch(() => [])
         ]);
+        if (excludedRows && excludedRows.length > 0) {
+          buildExcludedEmpSet(excludedRows);
+        }
+        if (deptRows && deptRows.length > 0) {
+          buildDeptNameMap(deptRows);
+        }
         if (prizeRows && prizeRows.length > 0) {
           populatePrizeDropdown(prizeRows);
         }
@@ -789,9 +857,9 @@
 
         if (!deptCode || !empNo) continue;
         if (!deptCode.startsWith("E") && !deptCode.startsWith("A")) continue;
+        if (excludedEmpNos.has(empNo)) continue;
 
         const isManager =
-          EXCLUDED_MANAGER_IDS.has(empNo) ||
           empNo.startsWith("B96") ||
           /manager|director|vp|經理|處長|協理|副總|總經理/i.test(title) ||
           /manager|經理|處長|協理|副總|總經理/i.test(empName);
@@ -799,14 +867,16 @@
         if (isManager) continue;
         if (drawnEmpNos.has(empNo)) continue;
 
+        const deptName = deptNameMap.get(deptCode) || deptCode;
+
         if (!uniqueEmployees.has(empNo)) {
-          uniqueEmployees.set(empNo, { deptCode, empNo, empName });
+          uniqueEmployees.set(empNo, { deptCode, deptName, empNo, empName });
         }
       }
 
       eligiblePool = Array.from(uniqueEmployees.values());
       document.getElementById("btnDraw1").disabled = eligiblePool.length === 0;
-      document.getElementById("btnDraw30").disabled = eligiblePool.length === 0;
+      document.getElementById("btnDraw5").disabled = eligiblePool.length === 0;
       document.getElementById("statusMsg").textContent = `Ready (${eligiblePool.length} eligible).`;
     }
 
@@ -839,7 +909,6 @@
       startBallStirring();
       handLayer.classList.add("reach-in");
 
-      // Total draw duration: 4.5 seconds (2.5s stirring + 2.0s pulling)
       const stirTime = 2500;
       const pullTime = 2000;
 
@@ -849,7 +918,7 @@
 
         const randIndex = Math.floor(Math.random() * eligiblePool.length);
         const winner = eligiblePool.splice(randIndex, 1)[0];
-        winner.item = prizeName;
+        winner.price = prizeName;
 
         drawnEmpNos.add(winner.empNo);
         saveDrawnHistory();
@@ -862,20 +931,17 @@
         handLayer.classList.add("pull-out");
 
         setTimeout(() => {
-          // Hide grabbed yellow ball once drawn
           grabbedBall.classList.remove("visible");
           grabbedBall.textContent = "";
 
-          document.getElementById("popPrize").textContent = winner.item;
-          document.getElementById("popDept").textContent = winner.deptCode;
+          document.getElementById("popPrize").textContent = winner.price;
+          document.getElementById("popDept").textContent = winner.deptName;
           document.getElementById("popEmpNo").textContent = winner.empNo;
           document.getElementById("popName").textContent = winner.empName;
 
-          // Stage 1: Nearly full-screen popup for 2 seconds
           popup.classList.remove("docked");
           popup.classList.add("mega");
 
-          // Stage 2: Dock into left raffle box center after 2 seconds
           dockTimer = setTimeout(() => {
             popup.classList.remove("mega");
             popup.classList.add("docked");
@@ -887,7 +953,7 @@
           isDrawing = false;
           if (!isBatchRunning) {
             document.getElementById("btnDraw1").disabled = eligiblePool.length === 0;
-            document.getElementById("btnDraw30").disabled = eligiblePool.length === 0;
+            document.getElementById("btnDraw5").disabled = eligiblePool.length === 0;
           }
         }, pullTime);
       }, stirTime);
@@ -896,17 +962,17 @@
     function startSingleDraw() {
       if (isDrawing || isBatchRunning || eligiblePool.length === 0) return;
       document.getElementById("btnDraw1").disabled = true;
-      document.getElementById("btnDraw30").disabled = true;
+      document.getElementById("btnDraw5").disabled = true;
       executeSingleDrawSequence();
     }
 
-    function startBatchDraw(totalCount = 30) {
+    function startBatchDraw(totalCount = 5) {
       if (isDrawing || isBatchRunning || eligiblePool.length === 0) return;
       isBatchRunning = true;
       let drawnSoFar = 0;
 
       document.getElementById("btnDraw1").disabled = true;
-      document.getElementById("btnDraw30").disabled = true;
+      document.getElementById("btnDraw5").disabled = true;
       document.getElementById("btnStop").style.display = "inline-block";
 
       const runBatchStep = () => {
@@ -933,7 +999,7 @@
       document.getElementById("btnStop").style.display = "none";
       if (!isDrawing) {
         document.getElementById("btnDraw1").disabled = eligiblePool.length === 0;
-        document.getElementById("btnDraw30").disabled = eligiblePool.length === 0;
+        document.getElementById("btnDraw5").disabled = eligiblePool.length === 0;
       }
     }
 
@@ -943,10 +1009,10 @@
       tr.className = "new-row";
       tr.innerHTML = `
         <td class="col-idx">${index}</td>
-        <td class="col-dept">${winner.deptCode}</td>
+        <td class="col-dept">${winner.deptName}</td>
         <td class="col-empno">${winner.empNo}</td>
         <td class="col-empname">${winner.empName}</td>
-        <td>${winner.item}</td>
+        <td class="col-price">${winner.price}</td>
       `;
       tbody.appendChild(tr);
       const container = document.querySelector(".table-container");
@@ -959,10 +1025,10 @@
         return;
       }
       const exportData = winnersList.map(w => ({
-        "Dept Code": w.deptCode,
+        "Dept Name": w.deptName,
         "Emp No": w.empNo,
         "Emp Name": w.empName,
-        "ITEM": w.item
+        "Price": w.price
       }));
       const ws = XLSX.utils.json_to_sheet(exportData);
       const wb = XLSX.utils.book_new();
